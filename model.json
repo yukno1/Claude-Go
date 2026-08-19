@@ -1,0 +1,17 @@
+{
+	"model": "qwen3:4b",
+	"created_at": "2026-08-19T10:47:16.9268998Z",
+	"message": {
+		"role": "assistant",
+		"content": "Hello! How can I assist you today? 😊",
+		"thinking": "Okay, the user sent \"hello\". I need to respond appropriately. Let me start by acknowledging their greeting. I should keep it friendly and open-ended. Maybe ask how I can assist them. I should make sure the response is welcoming and encourages them to share more about what they need. Also, check for any possible typos or misunderstandings, but since it's just \"hello\", it's probably a simple greeting. I'll go with a standard reply that's polite and inviting.\n"
+	},
+	"done": true,
+	"done_reason": "stop",
+	"total_duration": 8535803100,
+	"load_duration": 245240900,
+	"prompt_eval_count": 9,
+	"prompt_eval_duration": 5979080000,
+	"eval_count": 114,
+	"eval_duration": 2171496000
+}
