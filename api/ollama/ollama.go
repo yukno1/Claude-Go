@@ -5,11 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-
-	// "fmt"
 	"net/http"
-	// "os"
 	"time"
+
+	// "os"
+
+	"claude-go/tools"
 )
 
 const defaultOllamaURL = "http://localhost:11434"
@@ -28,6 +29,9 @@ func Config(Model string, opts ...ConfigOption) ChatConfig {
 		Tools:     []string{},
 		MaxTokens: 8000,
 	}
+	for _, opt := range opts {
+		opt(&c)
+	}
 	return c
 }
 
@@ -38,10 +42,10 @@ func WithTools(tools []string) ConfigOption  { return func(c *ChatConfig) { c.To
 func WithSystemPrompt(s string) ConfigOption { return func(c *ChatConfig) { c.System = s } }
 
 type Message struct {
-	Role      string `json:"role"`
-	Content   string `json:"content"`
-	Thinking  string `json:"thinking,omitempty"`
-	ToolCalls []Tool `json:"tool_calls,omitempty"`
+	Role      string           `json:"role"`
+	Content   string           `json:"content"`
+	Thinking  string           `json:"thinking,omitempty"`
+	ToolCalls []tools.ToolCall `json:"tool_calls,omitempty"`
 }
 
 type Response struct {
@@ -60,10 +64,10 @@ type Response struct {
 // ---------- 最终发给 API 的请求（内部用）----------
 
 type request struct {
-	Model    string    `json:"model"`
-	Messages []Message `json:"messages"`
-	Stream   bool      `json:"stream"`
-	Tools    []Tool    `json:"tools,omitempty"`
+	Model    string       `json:"model"`
+	Messages []Message    `json:"messages"`
+	Stream   bool         `json:"stream"`
+	Tools    []tools.Tool `json:"tools,omitempty"`
 }
 
 // ollamaError 是 Ollama 在非 2xx 时返回的错误体
@@ -103,7 +107,7 @@ func (c *Client) Chat(ctx context.Context, cfg ChatConfig, messages *[]Message) 
 		})
 	}
 
-	tools, err := resolveTools(cfg.Tools) // ← 名字解析成定义
+	tools, err := tools.ResolveTools(cfg.Tools) // ← 名字解析成定义
 	if err != nil {
 		return nil, err
 	}
