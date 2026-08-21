@@ -6,20 +6,51 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
-
-	// "os"
 
 	"claude-go/tools"
 )
 
 const defaultOllamaURL = "http://localhost:11434"
 
+// ThinkLevel:
+//
+//	0 - low;
+//	2 - medium;
+//	3 - high;
+//	4 - max
+type ThinkLevel int
+
+const (
+	Low ThinkLevel = iota
+	Medium
+	High
+	Max
+)
+
+// 3. 实现 String() 方法，用于格式化输出
+func (tl ThinkLevel) String() string {
+	switch tl {
+	case Low:
+		return "low"
+	case Medium:
+		return "Green"
+	case High:
+		return "Blue"
+	case Max:
+		return "max"
+	default:
+		return fmt.Sprintf("UnknownLevel(%d)", tl)
+	}
+}
+
 type ChatConfig struct {
 	Model     string
 	System    string
 	Tools     []string
 	MaxTokens int
+	Think     string
 }
 
 func Config(Model string, opts ...ConfigOption) ChatConfig {
@@ -40,34 +71,9 @@ type ConfigOption func(*ChatConfig)
 func WithMaxTokens(t int) ConfigOption       { return func(c *ChatConfig) { c.MaxTokens = t } }
 func WithTools(tools []string) ConfigOption  { return func(c *ChatConfig) { c.Tools = tools } }
 func WithSystemPrompt(s string) ConfigOption { return func(c *ChatConfig) { c.System = s } }
-
-type Message struct {
-	Role      string           `json:"role"`
-	Content   string           `json:"content"`
-	Thinking  string           `json:"thinking,omitempty"`
-	ToolCalls []tools.ToolCall `json:"tool_calls,omitempty"`
-}
-
-type Response struct {
-	Model              string    `json:"model"`
-	CreatedAt          time.Time `json:"created_at"`
-	Message            Message   `json:"message"`
-	Done               bool      `json:"done"`
-	TotalDuration      int64     `json:"total_duration"`
-	LoadDuration       int       `json:"load_duration"`
-	PromptEvalCount    int       `json:"prompt_eval_count"`
-	PromptEvalDuration int       `json:"prompt_eval_duration"`
-	EvalCount          int       `json:"eval_count"`
-	EvalDuration       int64     `json:"eval_duration"`
-}
-
-// ---------- 最终发给 API 的请求（内部用）----------
-
-type request struct {
-	Model    string       `json:"model"`
-	Messages []Message    `json:"messages"`
-	Stream   bool         `json:"stream"`
-	Tools    []tools.Tool `json:"tools,omitempty"`
+func WithThink(t bool) ConfigOption          { return func(c *ChatConfig) { c.Think = strconv.FormatBool(t) } }
+func WithThinkLevel(tl ThinkLevel) ConfigOption {
+	return func(c *ChatConfig) { c.Think = tl.String() }
 }
 
 // ollamaError 是 Ollama 在非 2xx 时返回的错误体

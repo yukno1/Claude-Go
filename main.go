@@ -32,6 +32,10 @@ func agent_loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama
 		results := []ollama.Message{}
 		for _, tc := range resp.Message.ToolCalls {
 			args, _ := tc.Function.Arguments.(map[string]any)
+			if !tools.CheckPermission(tc.Function.Name, args) {
+				results = append(results, ollama.Message{Role: "tool", Content: "Permission denied."})
+				continue
+			}
 			var output string
 			if h, ok := handlers[tc.Function.Name]; ok {
 				out, err := h(args)

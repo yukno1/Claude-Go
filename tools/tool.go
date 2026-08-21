@@ -2,6 +2,7 @@ package tools
 
 import (
 	"fmt"
+	"strings"
 )
 
 type Tool struct {
@@ -175,4 +176,14 @@ func ToolHandlers() map[string]ToolHandler {
 			return RunGlob(pattern)
 		},
 	}
+}
+
+// checkDenyList 检查命令是否命中黑名单，返回非空字符串表示被拦截
+func checkDenyList(command string) string {
+	for _, pattern := range DENY_LIST {
+		if strings.Contains(command, pattern) {
+			return fmt.Sprintf("Blocked: '%s' is on the deny list", pattern)
+		}
+	}
+	return ""
 }
