@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"claude-go/api/ollama"
+	"claude-go/hooks"
 	"claude-go/tools"
 )
 
@@ -25,6 +26,12 @@ func agent_loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama
 		// 	return
 		// }
 		if len(resp.Message.ToolCalls) == 0 {
+			force := hooks.TriggerHooks(hooks.HookStop, messages)
+			if (force != hooks.HookResult{}) {
+				// # hook returned a message → inject it and continue
+				*messages = append(*messages, ollama.Message{Role: "user", Content: force.Message})
+				continue
+			}
 			return
 		}
 
@@ -47,6 +54,7 @@ func agent_loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama
 			} else {
 				output = "Error: unknown tool " + tc.Function.Name
 			}
+			hooks.TriggerHooks(hooks.HookPostToolUse, tc, output)
 			results = append(results, ollama.Message{
 				Role:    "tool",
 				Content: output,
@@ -59,12 +67,33 @@ func agent_loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama
 
 func main() {
 	wd, _ := os.Getwd()
-	SYSTEM := fmt.Sprintf("You are a coding agent at %s. Use bash to solve tasks. Act, don't explain.", wd)
-	client := ollama.NewClient()
-	tools := []string{"bash", "read_file", "write_file", "edit_file", "glob"}
-	cfg := ollama.Config("qwen3:4b", ollama.WithSystemPrompt(SYSTEM), ollama.WithTools(tools), ollama.WithMaxTokens(8000))
-	history := []ollama.Message{}
+	tools.WorkDir = wd
 	reader := bufio.NewReader(os.Stdin)
+
+	client := ollama.NewClient()
+
+	hooks.RegisterHook(hooks.HookUserPromptSubmit, hooks.ContextInjectHook)
+	hooks.RegisterHook(hooks.HookPreToolUse, hooks.PermissionHook)
+	hooks.RegisterHook(hooks.HookPreToolUse, hooks.LogHook)
+	hooks.RegisterHook(hooks.HookPostToolUse, hooks.LargeOutputHook)
+	hooks.RegisterHook(hooks.HookStop, hooks.SummaryHook)
+
+	SYSTEM := fmt.Sprintf("You are a coding agent at %s. Use bash to solve tasks. Act, don't explain.", wd)
+	toolNames := []string{
+		"bash",
+		"read_file",
+		"write_file",
+		"edit_file",
+		"glob",
+	}
+	cfg := ollama.Config(
+		"qwen3:4b",
+		ollama.WithSystemPrompt(SYSTEM),
+		ollama.WithTools(toolNames),
+		ollama.WithMaxTokens(8000),
+	)
+
+	history := []ollama.Message{}
 
 	print("Enter a question, press Enter to send. Type q to quit.\n")
 
@@ -79,6 +108,7 @@ func main() {
 		if query == "q" {
 			break
 		}
+		hooks.TriggerHooks(hooks.HookUserPromptSubmit, query)
 		history = append(history, ollama.Message{
 			Role:    "user",
 			Content: query,

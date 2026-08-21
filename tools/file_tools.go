@@ -16,7 +16,7 @@ var WorkDir string
 //     return "\n".join(lines)
 
 func RunRead(path string, limit int) (string, error) {
-	p, err := safePath(path)
+	p, err := SafePath(path)
 	if err != nil {
 		return "", err
 	}
@@ -35,7 +35,7 @@ func RunRead(path string, limit int) (string, error) {
 
 // RunWrite 将 content 写入文件，返回写入字节数。
 func RunWrite(path, content string) (int, error) {
-	p, err := safePath(path)
+	p, err := SafePath(path)
 	if err != nil {
 		return 0, err
 	}
@@ -53,7 +53,7 @@ func RunWrite(path, content string) (int, error) {
 // RunEdit 将文件中首次出现的 oldText 替换为 newText。
 // 找不到 oldText 时返回 false（等价 Python 的 "Error: text not found" 提示由调用方决定）。
 func RunEdit(path, oldText, newText string) (bool, error) {
-	p, err := safePath(path)
+	p, err := SafePath(path)
 	if err != nil {
 		return false, err
 	}
@@ -106,9 +106,9 @@ func RunGlob(pattern string) (string, error) {
 //     import glob as g
 //     return "\n".join(g.glob(pattern, root_dir=WORKDIR))
 
-// safePath 等价于 Python 的 safe_path：把传入路径约束在 WorkDir 之内，防止目录穿越。
+// SafePath 等价于 Python 的 safe_path：把传入路径约束在 WorkDir 之内，防止目录穿越。
 // 如果 WorkDir 为空，则退化为仅做路径清洗（Clean）。
-func safePath(path string) (string, error) {
+func SafePath(path string) (string, error) {
 	clean := filepath.Clean(path)
 	if WorkDir == "" {
 		return clean, nil

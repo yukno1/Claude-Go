@@ -25,7 +25,7 @@ var PermissionRules = []PermissionRule{
 		Tools: []string{"write_file", "edit_file"},
 		Check: func(args map[string]any) bool {
 			path, _ := args["path"].(string)
-			_, err := safePath(path) // 复用现有防目录穿越检查
+			_, err := SafePath(path) // 复用现有防目录穿越检查
 			return err != nil        // 路径逃出 WorkDir 即违规
 		},
 		Message: "Writing outside workspace",
@@ -82,7 +82,7 @@ func CheckPermission(toolName string, args map[string]any) bool {
 	// 闸门 1: 硬拒绝
 	if toolName == "bash" {
 		if cmd, _ := args["command"].(string); cmd != "" {
-			if reason := checkDenyList(cmd); reason != "" {
+			if reason := CheckDenyList(cmd); reason != "" {
 				fmt.Printf("\n⛔ %s\n", reason)
 				return false
 			}

@@ -18,6 +18,7 @@ type ToolFunction struct {
 
 // ToolCall 用于解析 Ollama 响应中的 message.tool_calls
 type ToolCall struct {
+	Type     string           `json:"type"`
 	Function ToolCallFunction `json:"function"`
 }
 
@@ -179,7 +180,7 @@ func ToolHandlers() map[string]ToolHandler {
 }
 
 // checkDenyList 检查命令是否命中黑名单，返回非空字符串表示被拦截
-func checkDenyList(command string) string {
+func CheckDenyList(command string) string {
 	for _, pattern := range DENY_LIST {
 		if strings.Contains(command, pattern) {
 			return fmt.Sprintf("Blocked: '%s' is on the deny list", pattern)
