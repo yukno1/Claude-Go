@@ -16,15 +16,15 @@ type ToolFunction struct {
 	Parameters  any    `json:"parameters"` // JSON Schema 对象
 }
 
-// ToolCall 用于解析 Ollama 响应中的 message.tool_calls
-type ToolCall struct {
-	Type     string           `json:"type"`
-	Function ToolCallFunction `json:"function"`
+// ToolResult 用于解析 Ollama 响应中的 message.tool_calls
+type ToolResult struct {
+	Type     string             `json:"type"`
+	Function ToolResultFunction `json:"function"`
 }
 
-type ToolCallFunction struct {
-	Name      string `json:"name"`
-	Arguments any    `json:"arguments"` // 模型实际传入的参数（对象或 JSON 字符串）
+type ToolResultFunction struct {
+	Name      string         `json:"name"`
+	Arguments map[string]any `json:"arguments"` // 模型实际传入的参数（对象或 JSON 字符串）
 }
 
 // 注册表：名字 → 定义
@@ -117,6 +117,50 @@ var toolRegistry = map[string]Tool{
 			},
 		},
 	},
+	"todo_write": {
+		Type: "function",
+		Function: ToolFunction{
+			Name:        "todo_write",
+			Description: "Create and manage a todo list. Call this to start a list of todos. Use this to keep track of your plan and progress through a task. Update the statuses as you work.Create and manage a todo list. Call this to start a list of todos. Use this to keep track of your plan and progress through a task. Update the statuses as you work.",
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"todos": map[string]any{
+						"type":     "array",
+						"maxItems": 20,
+						"items": map[string]any{
+							"type": "object",
+							"properties": map[string]any{
+								"content": map[string]any{
+									"type": "string",
+								},
+								"status": map[string]any{
+									"type": "string",
+									"enum": []string{"pending", "in_progress", "completed", "canceled"},
+								},
+							},
+							"required": []string{"content", "status"},
+						},
+					},
+				},
+				"required": []string{"todos"},
+			},
+		},
+	},
+	"task": {
+		Type: "function",
+		Function: ToolFunction{
+			Name:        "edit_file",
+			Description: "Run a subagent with fresh conversation context and return its final text.",
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"description": map[string]any{"type": "string"},
+				},
+				"required": []string{"description"},
+			},
+		},
+	},
 }
 
 // 按名字列表解析成 Ollama 要的 []Tool
@@ -134,8 +178,12 @@ func ResolveTools(names []string) ([]Tool, error) {
 
 type ToolHandler func(args map[string]any) (string, error)
 
-func ToolHandlers() map[string]ToolHandler {
-	return map[string]ToolHandler{
+// SubagentFunc 由上层注入，用于 task 工具启动子 agent。
+// 传 nil 表示禁用该工具。
+type SubagentFunc func(description string) (string, error)
+
+func ToolHandlers(spawn SubagentFunc) map[string]ToolHandler {
+	handlers := map[string]ToolHandler{
 		"bash": func(args map[string]any) (string, error) {
 			cmd, _ := args["command"].(string)
 			return RunBash(cmd), nil
@@ -176,7 +224,34 @@ func ToolHandlers() map[string]ToolHandler {
 			pattern, _ := args["pattern"].(string)
 			return RunGlob(pattern)
 		},
+		"todo_write": func(args map[string]any) (string, error) {
+			rawTodos, ok := args["todos"].([]any)
+			if !ok {
+				return "", fmt.Errorf("todos must be an array")
+			}
+			t := []Todo{}
+			for _, todo := range rawTodos {
+				item, ok := todo.(map[string]any)
+				if !ok {
+					continue
+				}
+				content := item["content"].(string)
+				status := item["status"].(string)
+				t = append(t, Todo{Content: content, Status: status})
+			}
+			return RunTodoWrite(t)
+		},
 	}
+	if spawn != nil {
+		handlers["task"] = func(args map[string]any) (string, error) {
+			description, ok := args["description"].(string)
+			if !ok {
+				return "", fmt.Errorf("must contain a description")
+			}
+			return spawn(description)
+		}
+	}
+	return handlers
 }
 
 // checkDenyList 检查命令是否命中黑名单，返回非空字符串表示被拦截

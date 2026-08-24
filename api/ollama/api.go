@@ -6,10 +6,10 @@ import (
 )
 
 type Message struct {
-	Role      string           `json:"role"`
-	Content   string           `json:"content"`
-	Thinking  string           `json:"thinking,omitempty"`
-	ToolCalls []tools.ToolCall `json:"tool_calls,omitempty"`
+	Role        string             `json:"role"`
+	Content     string             `json:"content"`
+	Thinking    string             `json:"thinking,omitempty"`
+	ToolResults []tools.ToolResult `json:"tool_calls,omitempty"`
 }
 
 type Response struct {

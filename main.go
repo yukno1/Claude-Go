@@ -2,68 +2,15 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"fmt"
 	"os"
 	"strings"
 
+	"claude-go/agent"
 	"claude-go/api/ollama"
 	"claude-go/hooks"
 	"claude-go/tools"
 )
-
-func agent_loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Message) {
-	ctx := context.Background()
-	for {
-		resp, err := client.Chat(ctx, cfg, messages)
-		if err != nil {
-			fmt.Println(err)
-			continue
-		}
-		*messages = append(*messages, resp.Message)
-
-		// if resp.stop_reason != "tool_use" {
-		// 	return
-		// }
-		if len(resp.Message.ToolCalls) == 0 {
-			force := hooks.TriggerHooks(hooks.HookStop, messages)
-			if (force != hooks.HookResult{}) {
-				// # hook returned a message → inject it and continue
-				*messages = append(*messages, ollama.Message{Role: "user", Content: force.Message})
-				continue
-			}
-			return
-		}
-
-		handlers := tools.ToolHandlers()
-		results := []ollama.Message{}
-		for _, tc := range resp.Message.ToolCalls {
-			args, _ := tc.Function.Arguments.(map[string]any)
-			if !tools.CheckPermission(tc.Function.Name, args) {
-				results = append(results, ollama.Message{Role: "tool", Content: "Permission denied."})
-				continue
-			}
-			var output string
-			if h, ok := handlers[tc.Function.Name]; ok {
-				out, err := h(args)
-				if err != nil {
-					output = "Error: " + err.Error()
-				} else {
-					output = out
-				}
-			} else {
-				output = "Error: unknown tool " + tc.Function.Name
-			}
-			hooks.TriggerHooks(hooks.HookPostToolUse, tc, output)
-			results = append(results, ollama.Message{
-				Role:    "tool",
-				Content: output,
-			})
-		}
-		*messages = append(*messages, results...)
-
-	}
-}
 
 func main() {
 	wd, _ := os.Getwd()
@@ -78,16 +25,18 @@ func main() {
 	hooks.RegisterHook(hooks.HookPostToolUse, hooks.LargeOutputHook)
 	hooks.RegisterHook(hooks.HookStop, hooks.SummaryHook)
 
-	SYSTEM := fmt.Sprintf("You are a coding agent at %s. Use bash to solve tasks. Act, don't explain.", wd)
+	SYSTEM := fmt.Sprintf("You are a coding agent at %s. Before starting any multi-step task, use todo_write to plan your steps. Update status as you go.", wd)
 	toolNames := []string{
 		"bash",
+		"todo_write",
 		"read_file",
 		"write_file",
 		"edit_file",
 		"glob",
+		"task",
 	}
 	cfg := ollama.Config(
-		"qwen3:4b",
+		"qwen3.5:9b",
 		ollama.WithSystemPrompt(SYSTEM),
 		ollama.WithTools(toolNames),
 		ollama.WithMaxTokens(8000),
@@ -113,7 +62,7 @@ func main() {
 			Role:    "user",
 			Content: query,
 		})
-		agent_loop(client, cfg, &history)
+		agent.Loop(client, cfg, &history)
 		resp := history[len(history)-1]
 		fmt.Printf("> [%s] ", resp.Role)
 		fmt.Println(resp.Content)

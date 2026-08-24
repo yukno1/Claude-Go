@@ -10,8 +10,9 @@ import (
 //   - bash：命中黑名单直接拦截
 //   - write_file/edit_file：路径逃出 WorkDir 时弹窗询问用户
 func PermissionHook(args ...any) HookResult {
-	toolName, _ := args[0].(string)
-	argv, _ := args[1].(map[string]any)
+	tc, _ := args[0].(tools.ToolResult)
+	toolName := tc.Function.Name
+	argv := tc.Function.Arguments
 
 	switch toolName {
 	case "bash":
@@ -34,9 +35,9 @@ func PermissionHook(args ...any) HookResult {
 //
 // 接收参数：
 //
-//	tc ToolCall
+//	tc ToolResult
 func LogHook(args ...any) HookResult {
-	tc, _ := args[0].(tools.ToolCall)
+	tc, _ := args[0].(tools.ToolResult)
 	fmt.Printf("[HOOK] %s\n", tc.Function.Name)
 	return HookResult{}
 }

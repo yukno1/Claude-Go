@@ -10,10 +10,10 @@ import (
 //
 // 接收参数：
 //
-//	tc     ToolCall
+//	tc     ToolResult
 //	output string
 func LargeOutputHook(args ...any) HookResult {
-	tc, _ := args[0].(tools.ToolCall)
+	tc, _ := args[0].(tools.ToolResult)
 	output, _ := args[1].(string)
 	if len(output) > 100000 {
 		fmt.Printf("[HOOK] ⚠ Large output from %s\n", tc.Function.Name)
@@ -30,7 +30,7 @@ func SummaryHook(args ...any) HookResult {
 	tool_cnt := 0
 	messages := args[0].(*[]ollama.Message)
 	for _, message := range *messages {
-		tool_cnt += len(message.ToolCalls)
+		tool_cnt += len(message.ToolResults)
 	}
 	fmt.Printf("\033[90m[HOOK] Stop: session used %d tool calls\033[0m\n", tool_cnt)
 	return HookResult{} // return None = allow stop, return string = force continuation
