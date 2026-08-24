@@ -9,7 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"claude-go/tools"
+	"claude-go/agent/harness/tools"
+	"claude-go/api"
 )
 
 const defaultOllamaURL = "http://localhost:11434"
@@ -105,9 +106,9 @@ func NewClient(opts ...ClientOption) *Client {
 }
 
 // Chat 发送一次非流式对话请求
-func (c *Client) Chat(ctx context.Context, cfg ChatConfig, messages *[]Message) (*Response, error) {
+func (c *Client) Chat(ctx context.Context, cfg ChatConfig, messages *[]api.Message) (*api.Response, error) {
 	if len(*messages) == 0 {
-		*messages = append(*messages, Message{
+		*messages = append(*messages, api.Message{
 			Role:    "system",
 			Content: cfg.System,
 		})
@@ -118,7 +119,7 @@ func (c *Client) Chat(ctx context.Context, cfg ChatConfig, messages *[]Message) 
 		return nil, err
 	}
 
-	req := request{
+	req := api.Request{
 		Model:    cfg.Model,
 		Messages: *messages,
 		Stream:   false,
@@ -149,7 +150,7 @@ func (c *Client) Chat(ctx context.Context, cfg ChatConfig, messages *[]Message) 
 		return nil, fmt.Errorf("ollama %d: %s", httpResp.StatusCode, oe.Error)
 	}
 
-	var resp Response
+	var resp api.Response
 	if err := json.NewDecoder(httpResp.Body).Decode(&resp); err != nil {
 		return nil, fmt.Errorf("decode response: %w", err)
 	}

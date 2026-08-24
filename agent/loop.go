@@ -4,14 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	"claude-go/agent/harness/tools"
+	"claude-go/api"
 	"claude-go/api/ollama"
 	"claude-go/hooks"
-	"claude-go/tools"
 )
 
 var roundsSinceTodo int = 0
 
-func Loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Message) {
+func Loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]api.Message) {
 	ctx := context.Background()
 	for {
 		resp, err := client.Chat(ctx, cfg, messages)
@@ -28,7 +29,7 @@ func Loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Messa
 			force := hooks.TriggerHooks(hooks.HookStop, messages)
 			if (force != hooks.HookResult{}) {
 				// # hook returned a message → inject it and continue
-				*messages = append(*messages, ollama.Message{Role: "user", Content: force.Message})
+				*messages = append(*messages, api.Message{Role: "user", Content: force.Message})
 				continue
 			}
 			return
@@ -37,7 +38,7 @@ func Loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Messa
 		handlers := tools.ToolHandlers(func(desc string) (string, error) {
 			return SpawnSubagent(desc)
 		})
-		results := []ollama.Message{}
+		results := []api.Message{}
 		used_todo := false
 		for _, tc := range resp.Message.ToolResults {
 			args := tc.Function.Arguments
@@ -64,7 +65,7 @@ func Loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Messa
 				used_todo = true
 			}
 
-			results = append(results, ollama.Message{
+			results = append(results, api.Message{
 				Role:    "tool",
 				Content: output,
 			})
@@ -76,7 +77,7 @@ func Loop(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Messa
 			roundsSinceTodo++
 		}
 		if roundsSinceTodo >= 3 {
-			results = append(results, ollama.Message{
+			results = append(results, api.Message{
 				Role:    "user",
 				Content: "<reminder>Update your todos.</reminder>"},
 			)

@@ -1,7 +1,8 @@
 package hooks
 
 import (
-	"claude-go/tools"
+	"claude-go/agent/harness/tools"
+	"claude-go/api"
 	"fmt"
 )
 
@@ -10,7 +11,7 @@ import (
 //   - bash：命中黑名单直接拦截
 //   - write_file/edit_file：路径逃出 WorkDir 时弹窗询问用户
 func PermissionHook(args ...any) HookResult {
-	tc, _ := args[0].(tools.ToolResult)
+	tc, _ := args[0].(api.ToolResult)
 	toolName := tc.Function.Name
 	argv := tc.Function.Arguments
 
@@ -37,7 +38,7 @@ func PermissionHook(args ...any) HookResult {
 //
 //	tc ToolResult
 func LogHook(args ...any) HookResult {
-	tc, _ := args[0].(tools.ToolResult)
+	tc, _ := args[0].(api.ToolResult)
 	fmt.Printf("[HOOK] %s\n", tc.Function.Name)
 	return HookResult{}
 }

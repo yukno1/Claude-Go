@@ -1,8 +1,7 @@
 package hooks
 
 import (
-	"claude-go/api/ollama"
-	"claude-go/tools"
+	"claude-go/api"
 	"fmt"
 )
 
@@ -13,7 +12,7 @@ import (
 //	tc     ToolResult
 //	output string
 func LargeOutputHook(args ...any) HookResult {
-	tc, _ := args[0].(tools.ToolResult)
+	tc, _ := args[0].(api.ToolResult)
 	output, _ := args[1].(string)
 	if len(output) > 100000 {
 		fmt.Printf("[HOOK] ⚠ Large output from %s\n", tc.Function.Name)
@@ -28,7 +27,7 @@ func LargeOutputHook(args ...any) HookResult {
 //	messages *[]ollama.Message
 func SummaryHook(args ...any) HookResult {
 	tool_cnt := 0
-	messages := args[0].(*[]ollama.Message)
+	messages := args[0].(*[]api.Message)
 	for _, message := range *messages {
 		tool_cnt += len(message.ToolResults)
 	}

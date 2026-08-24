@@ -1,51 +1,16 @@
 package tools
 
 import (
+	"claude-go/api"
 	"fmt"
 	"strings"
 )
 
-type Tool struct {
-	Type     string       `json:"type"` // 固定 "function"
-	Function ToolFunction `json:"function"`
-}
-
-type ToolFunction struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Parameters  any    `json:"parameters"` // JSON Schema 对象
-}
-
-// ToolResult 用于解析 Ollama 响应中的 message.tool_calls
-type ToolResult struct {
-	Type     string             `json:"type"`
-	Function ToolResultFunction `json:"function"`
-}
-
-type ToolResultFunction struct {
-	Name      string         `json:"name"`
-	Arguments map[string]any `json:"arguments"` // 模型实际传入的参数（对象或 JSON 字符串）
-}
-
 // 注册表：名字 → 定义
-var toolRegistry = map[string]Tool{
-	"get_weather": {
-		Type: "function",
-		Function: ToolFunction{
-			Name:        "get_weather",
-			Description: "查询指定城市天气",
-			Parameters: map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"city": map[string]any{"type": "string"},
-				},
-				"required": []string{"city"},
-			},
-		},
-	},
+var toolRegistry = map[string]api.Tool{
 	"bash": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "bash",
 			Description: "Run a shell command.",
 			Parameters: map[string]any{
@@ -59,7 +24,7 @@ var toolRegistry = map[string]Tool{
 	},
 	"read_file": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "read_file",
 			Description: "Read file contents.",
 			Parameters: map[string]any{
@@ -74,7 +39,7 @@ var toolRegistry = map[string]Tool{
 	},
 	"write_file": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "write_file",
 			Description: "Write content to a file.",
 			Parameters: map[string]any{
@@ -89,7 +54,7 @@ var toolRegistry = map[string]Tool{
 	},
 	"edit_file": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "edit_file",
 			Description: "Replace exact text in a file once.",
 			Parameters: map[string]any{
@@ -105,7 +70,7 @@ var toolRegistry = map[string]Tool{
 	},
 	"glob": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "glob",
 			Description: "Find files matching a glob pattern.",
 			Parameters: map[string]any{
@@ -119,7 +84,7 @@ var toolRegistry = map[string]Tool{
 	},
 	"todo_write": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "todo_write",
 			Description: "Create and manage a todo list. Call this to start a list of todos. Use this to keep track of your plan and progress through a task. Update the statuses as you work.Create and manage a todo list. Call this to start a list of todos. Use this to keep track of your plan and progress through a task. Update the statuses as you work.",
 			Parameters: map[string]any{
@@ -149,7 +114,7 @@ var toolRegistry = map[string]Tool{
 	},
 	"task": {
 		Type: "function",
-		Function: ToolFunction{
+		Function: api.ToolFunction{
 			Name:        "edit_file",
 			Description: "Run a subagent with fresh conversation context and return its final text.",
 			Parameters: map[string]any{
@@ -164,8 +129,8 @@ var toolRegistry = map[string]Tool{
 }
 
 // 按名字列表解析成 Ollama 要的 []Tool
-func ResolveTools(names []string) ([]Tool, error) {
-	out := make([]Tool, 0, len(names))
+func ResolveTools(names []string) ([]api.Tool, error) {
+	out := make([]api.Tool, 0, len(names))
 	for _, n := range names {
 		t, ok := toolRegistry[n]
 		if !ok {

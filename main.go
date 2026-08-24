@@ -7,9 +7,10 @@ import (
 	"strings"
 
 	"claude-go/agent"
+	"claude-go/agent/harness/tools"
+	"claude-go/api"
 	"claude-go/api/ollama"
 	"claude-go/hooks"
-	"claude-go/tools"
 )
 
 func main() {
@@ -42,7 +43,7 @@ func main() {
 		ollama.WithMaxTokens(8000),
 	)
 
-	history := []ollama.Message{}
+	history := []api.Message{}
 
 	print("Enter a question, press Enter to send. Type q to quit.\n")
 
@@ -58,7 +59,7 @@ func main() {
 			break
 		}
 		hooks.TriggerHooks(hooks.HookUserPromptSubmit, query)
-		history = append(history, ollama.Message{
+		history = append(history, api.Message{
 			Role:    "user",
 			Content: query,
 		})

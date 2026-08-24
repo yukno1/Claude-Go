@@ -1,7 +1,7 @@
 package hooks
 
 import (
-	"claude-go/tools"
+	"claude-go/agent/harness/tools"
 	"fmt"
 	"os"
 )

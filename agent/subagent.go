@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"os"
 
+	"claude-go/agent/harness/tools"
+	"claude-go/api"
 	"claude-go/api/ollama"
-	"claude-go/tools"
 )
 
 var subToolNames = []string{
@@ -30,14 +31,14 @@ func SpawnSubagent(description string) (string, error) {
 	)
 	client := ollama.NewClient()
 
-	msgs := []ollama.Message{{Role: "user", Content: description}} // 全新 messages[]，不继承主对话
+	msgs := []api.Message{{Role: "user", Content: description}} // 全新 messages[]，不继承主对话
 
 	return runSubagent(client, cfg, &msgs, 30) // 30 轮 safety limit
 }
 
 // runSubagent 执行 agent 循环，直到模型不再调用工具或达到 maxRounds 上限。
 // 返回最后一条助手消息的文本内容。
-func runSubagent(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollama.Message, maxRounds int) (string, error) {
+func runSubagent(client *ollama.Client, cfg ollama.ChatConfig, messages *[]api.Message, maxRounds int) (string, error) {
 	ctx := context.Background()
 	for range maxRounds {
 		resp, err := client.Chat(ctx, cfg, messages)
@@ -52,7 +53,7 @@ func runSubagent(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollam
 		}
 
 		handlers := tools.ToolHandlers(nil)
-		results := []ollama.Message{}
+		results := []api.Message{}
 		for _, tc := range resp.Message.ToolResults {
 			var output string
 			if h, ok := handlers[tc.Function.Name]; ok {
@@ -65,7 +66,7 @@ func runSubagent(client *ollama.Client, cfg ollama.ChatConfig, messages *[]ollam
 			} else {
 				output = "Error: unknown tool " + tc.Function.Name
 			}
-			results = append(results, ollama.Message{Role: "tool", Content: output})
+			results = append(results, api.Message{Role: "tool", Content: output})
 		}
 		*messages = append(*messages, results...)
 	}
