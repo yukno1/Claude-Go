@@ -7,7 +7,8 @@ import (
 	"strings"
 
 	"claude-go/agent"
-	"claude-go/agent/harness/tools"
+	"claude-go/agent/harness"
+	"claude-go/agent/harness/skills"
 	"claude-go/api"
 	"claude-go/api/ollama"
 	"claude-go/hooks"
@@ -15,9 +16,9 @@ import (
 
 func main() {
 	wd, _ := os.Getwd()
-	tools.WorkDir = wd
+	harness.WorkDir = wd
 	reader := bufio.NewReader(os.Stdin)
-
+	skills.ScanSkills()
 	client := ollama.NewClient()
 
 	hooks.RegisterHook(hooks.HookUserPromptSubmit, hooks.ContextInjectHook)
@@ -26,7 +27,8 @@ func main() {
 	hooks.RegisterHook(hooks.HookPostToolUse, hooks.LargeOutputHook)
 	hooks.RegisterHook(hooks.HookStop, hooks.SummaryHook)
 
-	SYSTEM := fmt.Sprintf("You are a coding agent at %s. Before starting any multi-step task, use todo_write to plan your steps. Update status as you go.", wd)
+	SYSTEM := agent.BuildSystem()
+	fmt.Println(SYSTEM)
 	toolNames := []string{
 		"bash",
 		"todo_write",
@@ -34,6 +36,7 @@ func main() {
 		"write_file",
 		"edit_file",
 		"glob",
+		"load_skill",
 		"task",
 	}
 	cfg := ollama.Config(

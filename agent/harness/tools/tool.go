@@ -126,6 +126,20 @@ var toolRegistry = map[string]api.Tool{
 			},
 		},
 	},
+	"load_skill": {
+		Type: "function",
+		Function: api.ToolFunction{
+			Name:        "load_skill",
+			Description: "Load the full SKILL.md content by skill name.",
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"name": map[string]any{"type": "string"},
+				},
+				"required": []string{"name"},
+			},
+		},
+	},
 }
 
 // 按名字列表解析成 Ollama 要的 []Tool
@@ -205,6 +219,10 @@ func ToolHandlers(spawn SubagentFunc) map[string]ToolHandler {
 				t = append(t, Todo{Content: content, Status: status})
 			}
 			return RunTodoWrite(t)
+		},
+		"load_skill": func(args map[string]any) (string, error) {
+			name, _ := args["name"].(string)
+			return LoadSkill(name)
 		},
 	}
 	if spawn != nil {

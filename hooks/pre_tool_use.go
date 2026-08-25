@@ -1,12 +1,13 @@
 package hooks
 
 import (
+	"fmt"
+
 	"claude-go/agent/harness/tools"
 	"claude-go/api"
-	"fmt"
 )
 
-// PermissionHook PreToolUse：权限检查。
+// PermissionHook：权限检查。
 // 接收参数：toolName string, args map[string]any
 //   - bash：命中黑名单直接拦截
 //   - write_file/edit_file：路径逃出 WorkDir 时弹窗询问用户
@@ -39,6 +40,6 @@ func PermissionHook(args ...any) HookResult {
 //	tc ToolResult
 func LogHook(args ...any) HookResult {
 	tc, _ := args[0].(api.ToolResult)
-	fmt.Printf("[HOOK] %s\n", tc.Function.Name)
+	fmt.Printf("[HOOK] %s %s\n", tc.Function.Name, tc.Function.Arguments)
 	return HookResult{}
 }

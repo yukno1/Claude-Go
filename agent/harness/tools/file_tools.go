@@ -4,10 +4,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-)
 
-// WorkDir 是全局工作目录，调用方应在 init 或启动时设置，等价于 Python 的 WORKDIR 全局变量。
-var WorkDir string
+	"claude-go/agent/harness"
+)
 
 // def run_read(path, limit=None):
 //     lines = safe_path(path).read_text().splitlines()
@@ -82,7 +81,7 @@ func RunEdit(path, oldText, newText string) (bool, error) {
 
 // RunGlob 在 WorkDir 内按 pattern 匹配文件，返回匹配到的相对路径，用换行连接。
 func RunGlob(pattern string) (string, error) {
-	root := WorkDir
+	root := harness.WorkDir
 	if root == "" {
 		root = "."
 	}
@@ -110,12 +109,12 @@ func RunGlob(pattern string) (string, error) {
 // 如果 WorkDir 为空，则退化为仅做路径清洗（Clean）。
 func SafePath(path string) (string, error) {
 	clean := filepath.Clean(path)
-	if WorkDir == "" {
+	if harness.WorkDir == "" {
 		return clean, nil
 	}
 	// 拼成绝对路径后再判断是否在 WorkDir 之下
-	abs := filepath.Join(WorkDir, clean)
-	rel, err := filepath.Rel(WorkDir, abs)
+	abs := filepath.Join(harness.WorkDir, clean)
+	rel, err := filepath.Rel(harness.WorkDir, abs)
 	if err != nil {
 		return "", err
 	}

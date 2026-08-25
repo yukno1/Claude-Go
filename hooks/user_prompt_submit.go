@@ -1,7 +1,7 @@
 package hooks
 
 import (
-	"claude-go/agent/harness/tools"
+	"claude-go/agent/harness"
 	"fmt"
 	"os"
 )
@@ -12,7 +12,7 @@ import (
 //
 //	query string: 用户输入
 func ContextInjectHook(args ...any) HookResult {
-	dir := tools.WorkDir
+	dir := harness.WorkDir
 	if dir == "" {
 		dir, _ = os.Getwd() // 兜底：WorkDir 未设置时用进程 cwd
 	}
